@@ -1,0 +1,400 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "Reporting Tool API",
+    "description": "Complete API collection for the Reporting Tool service.\n\nAll requests use the `{{baseUrl}}` variable — set it to `http://localhost:3000` in your environment.\n\n**Folders:**\n- **Events** — Ingest events, query customer states, health check\n- **Reports** — Dynamic report builder (field selection + date range)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string",
+      "description": "Base URL of the running Spring Boot service"
+    }
+  ],
+  "item": [
+    {
+      "name": "Events",
+      "description": "Event ingestion and customer state endpoints exposed by EventController.",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "health"]
+            },
+            "description": "Verify that the service is running. Returns `{\"status\":\"ok\"}` and the current server timestamp."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/events/health",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events", "health"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": \"ok\",\n  \"timestamp\": \"2026-03-14T10:00:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Ingest Single Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"customer-app\",\n  \"eventType\": \"KYC_SUBMITTED\",\n  \"customerId\": \"cust-001\",\n  \"payload\": {\n    \"doc_type\": \"aadhaar\",\n    \"verified\": false\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["events"]
+            },
+            "description": "Stage a single business event. The event is written to the SQLite staging table and the customer_state table is upserted.\n\n**Required fields:** `source`, `eventType`, `customerId`\n**Optional:** `payload` (arbitrary JSON object)"
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"source\": \"customer-app\",\n  \"eventType\": \"KYC_SUBMITTED\",\n  \"customerId\": \"cust-001\",\n  \"payload\": { \"doc_type\": \"aadhaar\", \"verified\": false }\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/events",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events"]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"id\": \"b2d3e4f5-1234-5678-abcd-ef1234567890\",\n  \"message\": \"Event staged successfully\"\n}"
+            },
+            {
+              "name": "400 Bad Request – missing required field",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"source\": \"customer-app\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/events",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events"]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 400,\n  \"error\": \"Bad Request\",\n  \"message\": \"eventType must not be blank\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Ingest Batch Events",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"events\": [\n    {\n      \"source\": \"web-app\",\n      \"eventType\": \"ACCOUNT_CREATED\",\n      \"customerId\": \"cust-001\",\n      \"payload\": { \"channel\": \"online\" }\n    },\n    {\n      \"source\": \"customer-app\",\n      \"eventType\": \"KYC_SUBMITTED\",\n      \"customerId\": \"cust-001\",\n      \"payload\": { \"doc_type\": \"aadhaar\" }\n    },\n    {\n      \"source\": \"agent-app\",\n      \"eventType\": \"KYC_APPROVED\",\n      \"customerId\": \"cust-001\",\n      \"payload\": { \"agent_id\": \"agent-42\" }\n    },\n    {\n      \"source\": \"web-app\",\n      \"eventType\": \"ACCOUNT_CREATED\",\n      \"customerId\": \"cust-002\",\n      \"payload\": { \"channel\": \"mobile\" }\n    },\n    {\n      \"source\": \"customer-app\",\n      \"eventType\": \"KYC_SUBMITTED\",\n      \"customerId\": \"cust-002\",\n      \"payload\": { \"doc_type\": \"pan\" }\n    }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/batch",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "batch"]
+            },
+            "description": "Stage multiple events in one request. Each event in the list is validated individually. All events are committed atomically. Returns the auto-generated ID for each staged event."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"events\": [\n    { \"source\": \"web-app\", \"eventType\": \"ACCOUNT_CREATED\", \"customerId\": \"cust-001\" },\n    { \"source\": \"customer-app\", \"eventType\": \"KYC_SUBMITTED\", \"customerId\": \"cust-001\" }\n  ]\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/events/batch",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events", "batch"]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"staged\": 2,\n  \"events\": [\n    { \"id\": \"a1b2c3d4-...\", \"customerId\": \"cust-001\", \"eventType\": \"ACCOUNT_CREATED\" },\n    { \"id\": \"e5f6a7b8-...\", \"customerId\": \"cust-001\", \"eventType\": \"KYC_SUBMITTED\" }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get All Customer States",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/state",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "state"]
+            },
+            "description": "Returns the current state of every tracked customer. One row per customer — always reflects their most recent event. This replaces the need to query 7 different tables to determine where a customer is in the application flow."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/events/state",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events", "state"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "[\n  {\n    \"customerId\": \"cust-001\",\n    \"currentState\": \"KYC_APPROVED\",\n    \"lastEventId\": \"b2d3e4f5-1234-5678-abcd-ef1234567890\",\n    \"updatedAt\": \"2026-03-14T06:30:00Z\"\n  },\n  {\n    \"customerId\": \"cust-002\",\n    \"currentState\": \"LOAN_DISBURSED\",\n    \"lastEventId\": \"c3e4f5a6-2345-6789-bcde-f01234567891\",\n    \"updatedAt\": \"2026-03-14T07:15:00Z\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get State for One Customer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/state/:customerId",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "state", ":customerId"],
+              "variable": [
+                {
+                  "key": "customerId",
+                  "value": "cust-001",
+                  "description": "The ID of the customer to look up"
+                }
+              ]
+            },
+            "description": "Returns the current state for a single customer. Returns `404` if the customer has never been seen."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/events/state/cust-001",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events", "state", "cust-001"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"customerId\": \"cust-001\",\n  \"currentState\": \"KYC_APPROVED\",\n  \"lastEventId\": \"b2d3e4f5-1234-5678-abcd-ef1234567890\",\n  \"updatedAt\": \"2026-03-14T06:30:00Z\"\n}"
+            },
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/events/state/cust-unknown",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events", "state", "cust-unknown"]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [],
+              "body": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "description": "Dynamic report builder API. Powers the React UI. Call `/api/reports/fields` first to discover available fields, then `POST /api/reports/generate` to run the query.",
+      "item": [
+        {
+          "name": "Get Available Fields",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/fields",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reports", "fields"]
+            },
+            "description": "Returns the list of all selectable report fields. Each entry includes the field key (used in `POST /api/reports/generate`), a human-readable label, and whether it is selected by default in the UI."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/reports/fields",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "reports", "fields"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "[\n  { \"key\": \"customerId\", \"label\": \"Customer ID\",    \"defaultSelected\": true  },\n  { \"key\": \"eventType\",  \"label\": \"Event Type\",     \"defaultSelected\": true  },\n  { \"key\": \"source\",     \"label\": \"Source\",         \"defaultSelected\": true  },\n  { \"key\": \"createdAt\",  \"label\": \"Timestamp\",      \"defaultSelected\": true  },\n  { \"key\": \"id\",         \"label\": \"Event ID\",       \"defaultSelected\": false },\n  { \"key\": \"payload\",    \"label\": \"Payload (JSON)\", \"defaultSelected\": false }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Generate Custom Report – Core Fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fields\": [\"customerId\", \"eventType\", \"source\", \"createdAt\"],\n  \"startDate\": \"2026-03-01\",\n  \"endDate\": \"2026-03-14\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/generate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reports", "generate"]
+            },
+            "description": "Generates a dynamic report by:\n1. Reading all flushed events from storage (local files or S3)\n2. Merging in pending events from the SQLite staging table\n3. Filtering to `startDate` – `endDate` (inclusive, YYYY-MM-DD)\n4. Projecting only the requested `fields`\n5. Returning results sorted newest-first\n\nThe response `columns` array mirrors the `fields` request array — preserving order. `rows` is the list of projected event records. `total` is the count of matched rows."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fields\": [\"customerId\", \"eventType\", \"source\", \"createdAt\"],\n  \"startDate\": \"2026-03-01\",\n  \"endDate\": \"2026-03-14\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/reports/generate",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "reports", "generate"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"columns\": [\"customerId\", \"eventType\", \"source\", \"createdAt\"],\n  \"rows\": [\n    {\n      \"customerId\": \"cust-001\",\n      \"eventType\":  \"KYC_APPROVED\",\n      \"source\":     \"agent-app\",\n      \"createdAt\":  \"2026-03-14T06:30:00Z\"\n    },\n    {\n      \"customerId\": \"cust-002\",\n      \"eventType\":  \"KYC_SUBMITTED\",\n      \"source\":     \"customer-app\",\n      \"createdAt\":  \"2026-03-13T09:00:00Z\"\n    }\n  ],\n  \"total\": 2\n}"
+            },
+            {
+              "name": "400 Bad Request – no fields selected",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fields\": [],\n  \"startDate\": \"2026-03-01\",\n  \"endDate\": \"2026-03-14\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/reports/generate",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "reports", "generate"]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": 400,\n  \"error\": \"Bad Request\",\n  \"message\": \"At least one field must be selected\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Generate Custom Report – All Fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fields\": [\"id\", \"customerId\", \"eventType\", \"source\", \"payload\", \"createdAt\"],\n  \"startDate\": \"2026-03-01\",\n  \"endDate\": \"2026-03-14\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/generate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reports", "generate"]
+            },
+            "description": "Same endpoint but requesting all 6 available fields including `id` and `payload`."
+          },
+          "response": []
+        },
+        {
+          "name": "Generate Custom Report – Single Day",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fields\": [\"customerId\", \"eventType\", \"source\", \"createdAt\"],\n  \"startDate\": \"2026-03-14\",\n  \"endDate\": \"2026-03-14\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/generate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reports", "generate"]
+            },
+            "description": "Set `startDate` == `endDate` to query a single day."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

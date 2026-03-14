@@ -1,0 +1,79 @@
+# ── Maven ────────────────────────────────────────────────────────────────────
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# ── IntelliJ IDEA ─────────────────────────────────────────────────────────────
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# ── Eclipse ───────────────────────────────────────────────────────────────────
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache
+
+# ── VS Code ───────────────────────────────────────────────────────────────────
+.vscode/
+!.vscode/extensions.json
+
+# ── NetBeans ──────────────────────────────────────────────────────────────────
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# ── Spring Boot ───────────────────────────────────────────────────────────────
+spring-shell.log
+
+# ── SQLite database files ─────────────────────────────────────────────────────
+*.db
+*.db-shm
+*.db-wal
+
+# ── Local storage output (flushed event batches) ──────────────────────────────
+storage/
+
+# ── Generated reports ─────────────────────────────────────────────────────────
+reports/
+
+# ── Application secrets / environment overrides ───────────────────────────────
+.env
+.env.local
+application-local.properties
+application-secret.properties
+
+# ── AWS credentials ───────────────────────────────────────────────────────────
+.aws/
+
+# ── OS ────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Node / React UI ──────────────────────────────────────────────────────────
+ui/node_modules/
+ui/dist/
+
+# Vite build output goes into src/main/resources/static — exclude from source
+src/main/resources/static/
+
+# ── Misc ─────────────────────────────────────────────────────────────────────
+*.class
+*.jar
+!**/src/main/**/*.jar
+.claude/
